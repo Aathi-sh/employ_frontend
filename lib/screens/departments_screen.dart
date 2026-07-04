@@ -17,9 +17,20 @@ class DepartmentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.put(DepartmentsController());
     final width = MediaQuery.of(context).size.width;
-    final isSmall = width < 768;
     final isMobile = width < 600;
-    final crossAxisCount = isSmall ? 1 : 2;
+    final isTablet = width >= 600 && width < 1024;
+    final isDesktop = width >= 1024;
+    final crossAxisCount = isMobile ? 1 : 2;
+
+    // 🚀 Higher childAspectRatio = shorter cards (less empty space)
+    double aspectRatio;
+    if (isMobile) {
+      aspectRatio = 1.8; // Good for mobile
+    } else if (isTablet) {
+      aspectRatio = 1.6; // Slightly taller than desktop
+    } else {
+      aspectRatio = 2.4; // Desktop: much shorter to eliminate empty space
+    }
 
     return Scaffold(
       backgroundColor: AppColors.paper,
@@ -71,25 +82,21 @@ class DepartmentsScreen extends StatelessWidget {
                   mainAxisSpacing: isMobile
                       ? AppDimensions.spacingSmall
                       : AppDimensions.spacingLarge,
-                  // 🚀 FIX: Lower ratio to increase card height (avoid overflow)
-                  childAspectRatio: isMobile ? 1.8 : (isSmall ? 1.6 : 1.3),
+                  childAspectRatio: aspectRatio,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final dept = departments[index];
-                    final employees = controller.cachedEmployees
-                        .where((e) => e.department == dept.name)
-                        .toList();
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final dept = departments[index];
+                  final employees = controller.cachedEmployees
+                      .where((e) => e.department == dept.name)
+                      .toList();
 
-                    return DepartmentCard(
-                      summary: dept,
-                      employees: employees,
-                      maxHeadcount: maxHeadcount,
-                      totalCompanyEmployees: totalEmployees,
-                    );
-                  },
-                  childCount: departments.length,
-                ),
+                  return DepartmentCard(
+                    summary: dept,
+                    employees: employees,
+                    maxHeadcount: maxHeadcount,
+                    totalCompanyEmployees: totalEmployees,
+                  );
+                }, childCount: departments.length),
               ),
             ),
             const SliverPadding(
